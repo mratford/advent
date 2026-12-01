@@ -7,6 +7,7 @@ pub fn splitlines(chars: String) -> List(String) {
   chars
   |> string.trim
   |> string.split("\n")
+  |> list.map(string.trim)
 }
 
 pub fn numbers(input: String) -> List(Int) {
