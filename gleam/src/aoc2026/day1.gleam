@@ -1,6 +1,11 @@
 import aoc/input
+import aoc/parse
+import aoc/tools
 import argv
+import gleam/dict
+import gleam/int
 import gleam/io
+import gleam/list
 
 pub fn main() -> Nil {
   case argv.load().arguments {
@@ -18,10 +23,22 @@ fn part_2() -> String {
   solve_2(input.load(2026, 1))
 }
 
-pub fn solve_1(_input: String) -> String {
-  "answer"
+pub fn solve_1(input: String) -> String {
+  input
+  |> parse.numbers
+  |> tools.counter
+  |> tools.top_n(3)
+  |> dict.keys
+  |> list.fold(1, int.multiply)
+  |> int.to_string
 }
 
-pub fn solve_2(_input: String) -> String {
-  "answer"
+pub fn solve_2(input: String) -> String {
+  input
+  |> parse.numbers
+  |> tools.counter
+  |> tools.bottom_n(3)
+  |> dict.keys
+  |> list.fold(1, int.multiply)
+  |> int.to_string
 }
