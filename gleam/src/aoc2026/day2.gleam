@@ -1,4 +1,5 @@
 import aoc/input
+import aoc/tools
 import argv
 import gleam/dict.{type Dict}
 import gleam/int
@@ -27,8 +28,12 @@ pub fn solve_1(input: String) -> String {
   |> int.to_string
 }
 
-pub fn solve_2(_input: String) -> String {
-  "answer"
+pub fn solve_2(input: String) -> String {
+  input
+  |> string.to_graphemes
+  |> tools.counter
+  |> long_distance("r", _)
+  |> int.to_string
 }
 
 pub fn colour_to_int(colour: String) -> Int {
@@ -97,4 +102,16 @@ pub fn next_waypoint(
   |> list.max(fn(a, b) {
     int.compare(colour_distance(waypoint, a), colour_distance(waypoint, b))
   })
+}
+
+pub fn long_distance(waypoint: String, counter: Dict(String, Int)) -> Int {
+  case next_waypoint(waypoint, counter) {
+    Ok(w) -> {
+      let assert Ok(n) = dict.get(counter, w)
+      colour_distance(waypoint, w)
+      + { 6 * { n - 1 } }
+      + long_distance(w, dict.insert(counter, w, 0))
+    }
+    Error(_) -> 0
+  }
 }
