@@ -1,7 +1,9 @@
 import aoc/input
 import argv
+import gleam/dict.{type Dict}
 import gleam/int
 import gleam/io
+import gleam/list
 import gleam/string
 
 pub fn main() -> Nil {
@@ -83,4 +85,16 @@ pub fn total_distance_loop(
         acc + distance_function(waypoint, head),
       )
   }
+}
+
+pub fn next_waypoint(
+  waypoint: String,
+  counter: Dict(String, Int),
+) -> Result(String, Nil) {
+  counter
+  |> dict.filter(fn(_, v) { v != 0 })
+  |> dict.keys()
+  |> list.max(fn(a, b) {
+    int.compare(colour_distance(waypoint, a), colour_distance(waypoint, b))
+  })
 }
