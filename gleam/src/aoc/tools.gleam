@@ -34,7 +34,7 @@ pub fn top_n(counter: Dict(a, Int), n: Int) -> Dict(a, Int) {
   |> dict.from_list
 }
 
-pub fn bottom_n(counter: Dict(a, Int), n: Int) -> Dict(a, Int) { 
+pub fn bottom_n(counter: Dict(a, Int), n: Int) -> Dict(a, Int) {
   counter
   |> dict.to_list
   |> list.sort(fn(x, y) { int.compare(x.1, y.1) })

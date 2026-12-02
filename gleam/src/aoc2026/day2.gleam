@@ -1,6 +1,8 @@
 import aoc/input
 import argv
+import gleam/int
 import gleam/io
+import gleam/string
 
 pub fn main() -> Nil {
   case argv.load().arguments {
@@ -18,10 +20,67 @@ fn part_2() -> String {
   solve_2(input.load(2026, 2))
 }
 
-pub fn solve_1(_input: String) -> String {
-  "answer"
+pub fn solve_1(input: String) -> String {
+  total_distance(input, "r", colour_distance)
+  |> int.to_string
 }
 
 pub fn solve_2(_input: String) -> String {
   "answer"
+}
+
+pub fn colour_to_int(colour: String) -> Int {
+  case colour {
+    "r" -> 0
+    "o" -> 1
+    "y" -> 2
+    "g" -> 3
+    "b" -> 4
+    "v" -> 5
+    _ -> panic as { colour <> " is an invalid colour" }
+  }
+}
+
+pub fn colour_distance(from: String, to: String) -> Int {
+  let assert Ok(n) = {
+    let a = colour_to_int(from)
+    let b = colour_to_int(to)
+    int.modulo(b - a, 6)
+  }
+    as "This is impossible"
+  case n {
+    0 -> 6
+    x -> x
+  }
+}
+
+pub fn total_distance(
+  program: String,
+  waypoint: String,
+  distance_function: fn(String, String) -> Int,
+) -> Int {
+  total_distance_loop(
+    string.to_graphemes(program),
+    waypoint,
+    distance_function,
+    0,
+  )
+}
+
+pub fn total_distance_loop(
+  program: List(String),
+  waypoint: String,
+  distance_function: fn(String, String) -> Int,
+  acc: Int,
+) -> Int {
+  case program {
+    [] -> acc
+    [head, ..tail] ->
+      total_distance_loop(
+        tail,
+        head,
+        distance_function,
+        acc + distance_function(waypoint, head),
+      )
+  }
 }

@@ -1,4 +1,5 @@
 import gleam/int
+import gleam/string
 import simplifile
 
 pub fn load(year: Int, day: Int) -> String {
@@ -11,7 +12,7 @@ pub fn load(year: Int, day: Int) -> String {
       <> "/input",
     )
   {
-    Ok(data) -> data
-    Error(e) -> panic as {"Error: " <> simplifile.describe_error(e)}
+    Ok(data) -> string.trim(data)
+    Error(e) -> panic as { "Error: " <> simplifile.describe_error(e) }
   }
 }
