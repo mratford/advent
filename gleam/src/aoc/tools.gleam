@@ -41,3 +41,7 @@ pub fn bottom_n(counter: Dict(a, Int), n: Int) -> Dict(a, Int) {
   |> list.take(n)
   |> dict.from_list
 }
+
+pub fn enumerate(xs: List(a)) -> List(#(Int, a)) {
+  list.zip(int.range(list.length(xs) - 1, -1, [], list.prepend), xs)
+}

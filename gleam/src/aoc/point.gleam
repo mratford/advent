@@ -1,3 +1,5 @@
+import aoc/parse
+import gleam/dict.{type Dict}
 import gleam/int
 import gleam/list
 import gleam/string
@@ -32,4 +34,26 @@ pub fn from_string(s: String) -> Result(Point, String) {
 
 pub fn to_string(p: Point) -> String {
   int.to_string(p.x) <> "," <> int.to_string(p.y)
+}
+
+pub fn string_to_grid(s: String) -> Dict(Point, String) {
+  s
+  |> parse.splitlines
+  |> fn(lines) {
+    list.zip(int.range(0, list.length(lines), [], list.prepend), lines)
+  }
+  |> list.flat_map(fn(ychars) {
+    let #(y, chars) = ychars
+    list.map(
+      list.zip(
+        int.range(string.length(chars) - 1, -1, [], list.prepend),
+        string.to_graphemes(chars),
+      ),
+      fn(xchar) {
+        let #(x, char) = xchar
+        #(Point(x, y), char)
+      },
+    )
+  })
+  |> dict.from_list
 }

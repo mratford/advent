@@ -1,4 +1,5 @@
 import aoc/input
+import aoc/point
 import argv
 import gleam/io
 
@@ -18,8 +19,13 @@ fn part_2() -> String {
   solve_2(input.load(2026, 3))
 }
 
-pub fn solve_1(_input: String) -> String {
-  "answer"
+pub fn solve_1(input: String) -> String {
+  "123
+4567
+890"
+  |> point.string_to_grid
+  |> echo
+  "Hello!"
 }
 
 pub fn solve_2(_input: String) -> String {
