@@ -35,25 +35,32 @@ pub fn parse(input: String) -> Set(Point) {
 pub fn solve_1(input: String) -> String {
   input
   |> parse
-  |> squares
+  |> squares(pairs_in_rows)
   |> set.size
   |> int.to_string
 }
 
-pub fn solve_2(_input: String) -> String {
-  "answer"
+pub fn solve_2(input: String) -> String {
+  input
+  |> parse
+  |> squares(pairs_all)
+  |> set.size
+  |> int.to_string
 }
 
-pub fn squares(trees: Set(Point)) -> Set(Set(Point)) {
+pub fn squares(
+  trees: Set(Point),
+  pairs_function: fn(Set(Point)) -> List(#(Point, Point)),
+) -> Set(Set(Point)) {
   trees
-  |> pairs_in_rows
+  |> pairs_function
   |> list.fold(set.new(), fn(acc, pair) {
     set.union(acc, get_squares(pair, trees))
   })
 }
 
 pub fn orthogonals(vector: Point) -> List(Point) {
-  [Point(vector.y, -vector.x), Point(-vector.x, vector.y)]
+  [Point(vector.y, -vector.x), Point(-vector.y, vector.x)]
 }
 
 pub fn get_squares(
@@ -83,4 +90,10 @@ pub fn pairs_in_rows(trees: Set(Point)) -> List(#(Point, Point)) {
   })
   |> dict.values
   |> list.flat_map(list.combination_pairs)
+}
+
+pub fn pairs_all(trees: Set(Point)) -> List(#(Point, Point)) {
+  trees
+  |> set.to_list
+  |> list.combination_pairs
 }
