@@ -20,6 +20,14 @@ pub fn add(p1: Point, p2: Point) -> Point {
   Point(p1.x + p2.x, p1.y + p2.y)
 }
 
+pub fn subtract(p1: Point, p2: Point) -> Point {
+  Point(p1.x - p2.x, p1.y - p2.y)
+}
+
+pub fn negate(p: Point) -> Point {
+  Point(-p.x, -p.y)
+}
+
 pub fn from_string(s: String) -> Result(Point, String) {
   s
   |> string.split(",")
