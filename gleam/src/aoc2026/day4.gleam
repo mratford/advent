@@ -40,16 +40,6 @@ pub fn solve_2(input: String) -> String {
   |> int.to_string
 }
 
-pub fn match(pair: #(List(String), List(String))) -> Bool {
-  case pair {
-    #([], _) -> True
-    #(_, []) -> True
-    #(["?", ..xs], [_, ..ys]) -> match(#(xs, ys))
-    #([_, ..xs], ["?", ..ys]) -> match(#(xs, ys))
-    #([x, ..xs], [y, ..ys]) -> x == y && match(#(xs, ys))
-  }
-}
-
 pub fn all_match(parts: List(List(String))) -> Bool {
   case list.all(parts, fn(x) { x == [] }) {
     True -> True
