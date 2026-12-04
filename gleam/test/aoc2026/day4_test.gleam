@@ -1,5 +1,15 @@
+import aoc2026/day4
+
+const test_data = "rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???
+"
+
 pub fn part_1_test() {
-  True
+  assert day4.solve_1(test_data) == "16"
 }
 
 pub fn part_2_test() {

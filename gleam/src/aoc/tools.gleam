@@ -45,3 +45,14 @@ pub fn bottom_n(counter: Dict(a, Int), n: Int) -> Dict(a, Int) {
 pub fn enumerate(xs: List(a)) -> List(#(Int, a)) {
   list.zip(int.range(list.length(xs) - 1, -1, [], list.prepend), xs)
 }
+
+pub fn batched(xs: List(a), n: Int) -> List(List(a)) {
+  batched_loop(xs, [], n)
+}
+
+fn batched_loop(xs: List(a), acc: List(List(a)), n: Int) {
+  case xs {
+    [] -> list.reverse(acc)
+    _ -> batched_loop(list.drop(xs, n), list.prepend(acc, list.take(xs, n)), n)
+  }
+}

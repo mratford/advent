@@ -2,7 +2,7 @@ import aoc/input
 import aoc/point.{type Point, Point}
 import aoc/tools
 import argv
-import gleam/dict.{type Dict}
+import gleam/dict
 import gleam/int
 import gleam/io
 import gleam/list
