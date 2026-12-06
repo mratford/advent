@@ -1,10 +1,8 @@
 import aoc/input
 import argv
-import gleam/dict.{type Dict}
 import gleam/int
 import gleam/io
 import gleam/list
-import gleam/pair
 import gleam/set.{type Set}
 import gleam/string
 
@@ -37,7 +35,7 @@ pub fn solve_2(input: String) -> String {
   input
   |> parse
   |> list.map(restrict_to_four_digits)
-  |> find_stable_set
+  |> possible_numbers(10_000)
   |> set.to_list
   |> int.sum
   |> int.to_string
@@ -76,48 +74,33 @@ pub fn possible_numbers(
   buttons: List(fn(Int) -> Int),
   presses: Int,
 ) -> Set(Int) {
-  possible_numbers_cached(buttons, presses, 0, dict.new())
-  |> pair.first
+  possible_numbers_loop(
+    buttons,
+    presses,
+    set.from_list([0]),
+    set.from_list([0]),
+  )
 }
 
-fn possible_numbers_cached(
+fn possible_numbers_loop(
   buttons: List(fn(Int) -> Int),
   presses: Int,
-  from_value: Int,
-  cache: Dict(#(Int, Int), Set(Int)),
-) -> #(Set(Int), Dict(#(Int, Int), Set(Int))) {
-  case presses {
-    0 -> #(set.new(), cache)
+  pressed: Set(Int),
+  queue: Set(Int),
+) -> Set(Int) {
+  case { presses == 0 } || { set.size(queue) == 0 } {
+    True -> pressed
     _ -> {
-      case dict.get(cache, #(presses, from_value)) {
-        Ok(ns) -> #(ns, cache)
-        _ -> {
-          let #(fold_set, fold_cache) =
-            list.fold(
-              buttons,
-              #(set.new(), cache),
-              fn(
-                acc: #(Set(Int), Dict(#(Int, Int), Set(Int))),
-                button: fn(Int) -> Int,
-              ) -> #(Set(Int), Dict(#(Int, Int), Set(Int))) {
-                let #(acc_set, acc_cache) = acc
-                let new_value = button(from_value)
-                let #(recur_set, recur_cache) =
-                  possible_numbers_cached(
-                    buttons,
-                    presses - 1,
-                    new_value,
-                    acc_cache,
-                  )
-                #(
-                  set.insert(set.union(recur_set, acc_set), new_value),
-                  recur_cache,
-                )
-              },
-            )
-          #(fold_set, dict.insert(fold_cache, #(presses, from_value), fold_set))
-        }
-      }
+      let pressed_this_round =
+        queue
+        |> set.map(fn(value) { list.map(buttons, fn(button) { button(value) }) })
+        |> set.fold(set.new(), fn(acc, x) { set.union(acc, set.from_list(x)) })
+      possible_numbers_loop(
+        buttons,
+        presses - 1,
+        set.union(pressed, pressed_this_round),
+        set.difference(pressed_this_round, pressed),
+      )
     }
   }
 }
@@ -129,29 +112,5 @@ pub fn restrict_to_four_digits(f: fn(Int) -> Int) -> fn(Int) -> Int {
       True -> x
       False -> y
     }
-  }
-}
-
-pub fn find_stable_set(buttons: List(fn(Int) -> Int)) -> Set(Int) {
-  find_stable_set_loop(buttons, 1, set.new(), dict.new())
-}
-
-fn find_stable_set_loop(
-  buttons: List(fn(Int) -> Int),
-  presses: Int,
-  found: Set(Int),
-  cache: Dict(#(Int, Int), Set(Int)),
-) -> Set(Int) {
-  let #(newly_found, new_cache) =
-    possible_numbers_cached(buttons, presses, 0, cache)
-  case set.is_subset(newly_found, found) {
-    True -> found
-    False ->
-      find_stable_set_loop(
-        buttons,
-        presses + 1,
-        set.union(found, newly_found),
-        new_cache,
-      )
   }
 }

@@ -56,3 +56,4 @@ fn batched_loop(xs: List(a), acc: List(List(a)), n: Int) {
     _ -> batched_loop(list.drop(xs, n), list.prepend(acc, list.take(xs, n)), n)
   }
 }
+
