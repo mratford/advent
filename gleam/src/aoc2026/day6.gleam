@@ -55,13 +55,14 @@ pub fn solve_2(data: String) -> String {
       #(2, point.new(29, 59)),
       #(3, point.new(56, 35)),
     ])
-  dict.map_values(distances, fn(n, d) {
-    coordinates_from(tools.get_default(coordinates, n, point.new(-1, -1)), d)
-  })
-  |> echo
-  |> dict.values
-  |> list.reduce(set.intersection)
-  |> echo
+  let _ =
+    dict.map_values(distances, fn(n, d) {
+      coordinates_from(tools.get_default(coordinates, n, point.new(-1, -1)), d)
+    })
+    |> echo
+    |> dict.values
+    |> list.reduce(set.intersection)
+    |> echo
   "answer"
 }
 
