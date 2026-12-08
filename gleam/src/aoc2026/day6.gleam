@@ -1,7 +1,9 @@
 import aoc/input
 import aoc/parse
+import aoc/point.{type Point}
 import aoc/tools
 import argv
+import gleam/deque.{type Deque}
 import gleam/dict.{type Dict}
 import gleam/int
 import gleam/io
@@ -36,7 +38,30 @@ pub fn solve_1(input: String) -> String {
   |> int.to_string
 }
 
-pub fn solve_2(_input: String) -> String {
+pub fn solve_2(data: String) -> String {
+  // Find the Manhattan distances from the target node to the reference points,
+  // find all the possible coordinates that distance from each reference, then
+  // hopefully there'll be one coordinate common to each set.
+  // Update; there isn't, there are 18 possibles and I'm ashamed to say I typed
+  // them into the answer box one by one.
+  let graph = parse_data(data)
+  let distances =
+    list.fold([1, 2, 3], dict.new(), fn(acc, x) {
+      dict.insert(acc, x, distance(graph, x, 2026))
+    })
+  let coordinates =
+    dict.from_list([
+      #(1, point.new(47, 30)),
+      #(2, point.new(29, 59)),
+      #(3, point.new(56, 35)),
+    ])
+  dict.map_values(distances, fn(n, d) {
+    coordinates_from(tools.get_default(coordinates, n, point.new(-1, -1)), d)
+  })
+  |> echo
+  |> dict.values
+  |> list.reduce(set.intersection)
+  |> echo
   "answer"
 }
 
@@ -103,4 +128,53 @@ pub fn distances_to_edge_loop(
       distances_to_edge_loop(graph, new_distances, neighbours, distance + 1)
     }
   }
+}
+
+pub fn distance(graph: Graph, node_a: Int, node_b: Int) -> Int {
+  distance_loop(
+    graph,
+    node_b,
+    deque.from_list([#(node_a, 0)]),
+    set.from_list([1]),
+  )
+}
+
+pub fn distance_loop(
+  graph: Graph,
+  destination: Int,
+  queue: Deque(#(Int, Int)),
+  seen: Set(Int),
+) -> Int {
+  case deque.pop_front(queue) {
+    Ok(#(#(node, distance), _)) if node == destination -> distance
+    Ok(#(#(node, distance), new_queue)) -> {
+      let neighbours = tools.get_default(graph, node, set.new())
+      distance_loop(
+        graph,
+        destination,
+        set.fold(neighbours, new_queue, fn(q, n) {
+          case set.contains(seen, n) {
+            True -> q
+            False -> deque.push_back(q, #(n, distance + 1))
+          }
+        }),
+        set.union(seen, neighbours),
+      )
+    }
+    Error(_) -> panic as "Ran out of nodes to search"
+  }
+}
+
+pub fn int_to_points(x: Int) -> Set(Point) {
+  int.range(0, x, set.new(), fn(acc, i) { set.insert(acc, point.new(i, x - i)) })
+}
+
+pub fn coordinates_from(p: Point, distance: Int) -> Set(Point) {
+  set.fold(int_to_points(distance), set.new(), fn(acc, d) {
+    acc
+    |> set.insert(point.add(p, d))
+    |> set.insert(point.add(p, point.new(d.x, -d.y)))
+    |> set.insert(point.add(p, point.new(-d.x, d.y)))
+    |> set.insert(point.add(p, point.new(-d.x, -d.y)))
+  })
 }
