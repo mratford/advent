@@ -32,6 +32,10 @@ pub fn negate(p: Point) -> Point {
   Point(-p.x, -p.y)
 }
 
+pub fn multiply(p: Point, scalar: Int) -> Point {
+  Point(scalar * p.x, scalar * p.y)
+}
+
 pub fn from_string(s: String) -> Result(Point, String) {
   s
   |> string.split(",")
