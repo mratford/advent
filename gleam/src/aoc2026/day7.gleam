@@ -35,7 +35,10 @@ pub fn solve_1(data: String) -> String {
 pub fn solve_2(data: String) -> String {
   data
   |> parse_data_2
-  |> get_location_2("X")
+  |> instructions_to_graph
+  |> connected_nodes("X")
+  |> echo
+  "answer"
 }
 
 pub type Instruction {
@@ -44,9 +47,6 @@ pub type Instruction {
   From(vector: Point, from: String)
   Beyond(from: String, to: String)
 }
-
-pub type Instructions =
-  Dict(String, Instruction)
 
 pub fn parse_point(s: String) -> Point {
   case point.from_string(s) {
@@ -67,14 +67,17 @@ pub fn string_to_instruction(s: String) -> #(String, Instruction) {
   }
 }
 
-pub fn parse_data(data: String) -> Instructions {
+pub fn parse_data(data: String) -> Dict(String, Instruction) {
   data
   |> parse.splitlines
   |> list.map(string_to_instruction)
   |> dict.from_list
 }
 
-pub fn get_location(instructions: Instructions, name: String) -> Point {
+pub fn get_location(
+  instructions: Dict(String, Instruction),
+  name: String,
+) -> Point {
   case dict.get(instructions, name) {
     Ok(Location(p)) -> p
     Ok(Between(a, b)) -> {
@@ -206,52 +209,67 @@ pub fn try_resolve(
   }
 }
 
-pub fn get_location_recur(
-  instructions: Dict(String, Set(Instruction)),
-  name: String,
-  seen: Set(String),
-) -> Set(Point) {
-  case set.contains(seen, name) {
-    True -> set.new()
-    False ->
-      case dict.get(instructions, name |> echo) {
-        Ok(current_instructions) ->
-          current_instructions
-          |> echo
-          |> set.map(fn(instruction) {
-            let new_seen = set.insert(seen, name)
-            case instruction {
-              Location(p) -> set.from_list([p])
-              Between(a, b) -> {
-                let set_a = get_location_recur(instructions, a, new_seen)
-                let set_b = get_location_recur(instructions, b, new_seen)
-                set_map_2(set_a, set_b, fn(pa, pb) {
-                  Point(pa.x + { pb.x - pa.x } / 2, pa.y + { pb.y - pa.y } / 2)
-                })
-              }
-              From(vector, from) ->
-                set.map(
-                  get_location_recur(instructions, from, new_seen),
-                  point.add(vector, _),
-                )
-              Beyond(a, b) -> {
-                let set_a = get_location_recur(instructions, a, new_seen)
-                let set_b = get_location_recur(instructions, b, new_seen)
-                set_map_2(set_a, set_b, fn(pa, pb) {
-                  point.add(pa, point.multiply(point.subtract(pb, pa), 2))
-                })
-              }
-            }
-          })
-          |> set.fold(set.new(), set.union)
-        Error(_) -> panic as { name <> " not in instructions" }
-      }
-  }
+pub fn add_edge(graph: Dict(a, Set(a)), from: a, to: a) -> Dict(a, Set(a)) {
+  dict.insert(
+    graph,
+    from,
+    set.insert(tools.get_default(graph, from, set.new()), to),
+  )
 }
 
-pub fn set_map_2(set_a: Set(a), set_b: Set(b), f: fn(a, b) -> c) -> Set(c) {
-  set.map(set_a, fn(x_a) {
-    set.fold(set_b, set.new(), fn(acc, x_b) { set.insert(acc, f(x_a, x_b)) })
+pub fn add_bidirectional_edge(
+  graph: Dict(a, Set(a)),
+  node_1: a,
+  node_2: a,
+) -> Dict(a, Set(a)) {
+  graph |> add_edge(node_1, node_2) |> add_edge(node_2, node_1)
+}
+
+pub fn instructions_to_graph(
+  instructions: Dict(String, List(Instruction)),
+) -> Dict(String, Set(String)) {
+  dict.fold(instructions, dict.new(), fn(graph, name, inner_instructions) {
+    list.fold(inner_instructions, graph, fn(g, instruction) {
+      case instruction {
+        Location(_) -> g
+        Between(a, b) -> {
+          g
+          |> add_bidirectional_edge(name, a)
+          |> add_bidirectional_edge(name, b)
+        }
+        From(_, a) -> {
+          g |> add_bidirectional_edge(name, a)
+        }
+        Beyond(a, b) -> {
+          g
+          |> add_bidirectional_edge(name, a)
+          |> add_bidirectional_edge(name, b)
+        }
+      }
+    })
   })
-  |> set.fold(set.new(), set.union)
+}
+
+pub fn connected_nodes(graph: Dict(a, Set(a)), from: a) -> Set(a) {
+  connected_nodes_loop(graph, set.from_list([from]), [from])
+}
+
+pub fn connected_nodes_loop(
+  graph: Dict(a, Set(a)),
+  seen: Set(a),
+  queue: List(a),
+) -> Set(a) {
+  case queue {
+    [] -> seen
+    [head, ..tail] -> {
+      let neighbours = tools.get_default(graph, head, set.new())
+      connected_nodes_loop(
+        graph,
+        set.union(seen, neighbours),
+        neighbours
+          |> set.difference(seen)
+          |> set.fold(tail, list.prepend),
+      )
+    }
+  }
 }
