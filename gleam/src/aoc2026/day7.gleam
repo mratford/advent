@@ -4,6 +4,7 @@ import aoc/point.{type Point, Point}
 import aoc/tools
 import argv
 import gleam/dict.{type Dict}
+import gleam/int
 import gleam/io
 import gleam/list
 import gleam/set.{type Set}
@@ -33,12 +34,22 @@ pub fn solve_1(data: String) -> String {
 }
 
 pub fn solve_2(data: String) -> String {
-  data
-  |> parse_data_2
-  |> instructions_to_graph
-  |> connected_nodes("X")
-  |> echo
-  "answer"
+  let connected_to_x =
+    data
+    |> parse_data_2
+    |> instructions_to_graph
+    |> connected_nodes("X")
+  let instructions =
+    data
+    |> parse.splitlines
+    |> list.map(string_to_instruction)
+    |> list.filter(fn(k) { set.contains(connected_to_x, k.0) })
+  list.append(
+    set.map(connected_to_x, variable_to_smtlib) |> set.to_list |> list.flatten,
+    list.flat_map(instructions, instruction_to_smtlib),
+  )
+  |> string.join("\n")
+  <> "\n(check-sat)\n(get-value (Xx))\n(get-value (Xy))"
 }
 
 pub type Instruction {
@@ -68,6 +79,7 @@ pub fn string_to_instruction(s: String) -> #(String, Instruction) {
 }
 
 pub fn parse_data(data: String) -> Dict(String, Instruction) {
+  // It turns out this is incomplete, some names are defined more than once
   data
   |> parse.splitlines
   |> list.map(string_to_instruction)
@@ -271,5 +283,69 @@ pub fn connected_nodes_loop(
           |> set.fold(tail, list.prepend),
       )
     }
+  }
+}
+
+pub fn variable_to_smtlib(name: String) -> List(String) {
+  [
+    "(declare-const " <> name <> "x Real)",
+    "(declare-const " <> name <> "y Real)",
+  ]
+}
+
+pub fn number_to_smtlib(x: Int) -> String {
+  case x < 0 {
+    True -> "(- " <> int.to_string(-x) <> ")"
+    False -> int.to_string(x)
+  }
+}
+
+pub fn instruction_to_smtlib(
+  instruction_pair: #(String, Instruction),
+) -> List(String) {
+  // I miss f-strings
+  let #(name, instruction) = instruction_pair
+  case instruction {
+    Location(Point(x, y)) -> [
+      "(assert (= " <> name <> "x " <> number_to_smtlib(x) <> "))",
+      "(assert (= " <> name <> "y " <> number_to_smtlib(y) <> "))",
+    ]
+    Between(a, b) -> [
+      "(assert (= (* 2 (- "
+        <> name
+        <> "x "
+        <> a
+        <> "x)) (- "
+        <> b
+        <> "x "
+        <> a
+        <> "x)))",
+      "(assert (= (* 2 (- "
+        <> name
+        <> "y "
+        <> a
+        <> "y)) (- "
+        <> b
+        <> "y "
+        <> a
+        <> "y)))",
+    ]
+    From(Point(dx, dy), a) -> [
+      "(assert (= (+ "
+        <> a
+        <> "x "
+        <> number_to_smtlib(dx)
+        <> ") "
+        <> name
+        <> "x))",
+      "(assert (= (+ "
+        <> a
+        <> "y "
+        <> number_to_smtlib(dy)
+        <> ") "
+        <> name
+        <> "y))",
+    ]
+    Beyond(_, _) -> []
   }
 }
