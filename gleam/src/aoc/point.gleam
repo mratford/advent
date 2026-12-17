@@ -73,3 +73,7 @@ pub fn string_to_grid(s: String) -> Dict(Point, String) {
   })
   |> dict.from_list
 }
+
+pub fn neighbours(p: Point) -> List(Point) {
+  list.map([n, e, s, w], add(p, _))
+}
