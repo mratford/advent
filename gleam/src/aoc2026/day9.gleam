@@ -29,6 +29,11 @@ fn part_2() -> String {
 pub fn solve_1(input: String) -> String {
   let grid = point.string_to_grid(input)
   let #(traces, _) = find_traces(grid)
+  // io.println(point.grid_to_string(
+  //   traces,
+  //   fn(p) { tools.get_default(reverse_traces(), p, ".") },
+  //   ".",
+  // ))
   let corner = top_left(grid)
   dict.map_values(traces, fn(location, outlets) {
     microseconds(outlets) * position_factor(corner, location)
@@ -71,21 +76,24 @@ pub fn traces() -> Dict(String, Set(Point)) {
   |> dict.map_values(fn(_, v) { set.from_list(v) })
 }
 
+pub fn reverse_traces() -> Dict(Set(Point), String) {
+  traces()
+  |> dict.to_list
+  |> list.map(fn(x) {
+    let #(trace, outlets) = x
+    #(outlets, trace)
+  })
+  |> dict.from_list
+}
+
 pub fn microseconds(outlets: Set(Point)) -> Int {
-  let ts = traces()
-  let pipe = tools.get_default(ts, "|", set.new())
-  let dash = tools.get_default(ts, "-", set.new())
-  let eff = tools.get_default(ts, "F", set.new())
-  let seven = tools.get_default(ts, "7", set.new())
-  let ell = tools.get_default(ts, "L", set.new())
-  let jay = tools.get_default(ts, "J", set.new())
-  case outlets {
-    s if s == pipe -> 2
-    s if s == dash -> 3
-    s if s == eff -> 5
-    s if s == seven -> 7
-    s if s == ell -> 11
-    s if s == jay -> 13
+  case tools.get_default(reverse_traces(), outlets, "#") {
+    "|" -> 2
+    "-" -> 3
+    "F" -> 5
+    "7" -> 7
+    "L" -> 11
+    "J" -> 13
     _ -> 0
   }
 }
@@ -97,13 +105,7 @@ pub fn find_traces(
     grid
     |> dict.to_list
     |> initialise_loop(dict.new(), set.new())
-  find_traces_loop(
-    knowns,
-    unknowns,
-    list.fold(dict.keys(knowns), uque.new(), fn(acc, p) {
-      queue_with_neighbours(acc, p, unknowns)
-    }),
-  )
+  find_traces_loop(knowns, unknowns, set.fold(unknowns, uque.new(), uque.push))
 }
 
 pub fn initialise_loop(
@@ -148,30 +150,39 @@ pub fn find_traces_loop(
     Ok(#(x, new_queue)) -> {
       let neighbours = point.neighbours(x)
       let known_neighbours = dict.take(knowns, neighbours)
-      let outlets =
+      let unknown_neighbour_directions =
+        set.intersection(set.from_list(neighbours), unknowns)
+        |> set.map(point.subtract(_, x))
+      let known_outlets =
         dict.filter(known_neighbours, fn(nbr, nbr_outlets) {
           set.contains(nbr_outlets, point.subtract(x, nbr))
         })
         |> dict.map_values(fn(nbr, _) { point.subtract(nbr, x) })
         |> dict.values
         |> set.from_list
+      let possible_outlets =
+        set.union(known_outlets, unknown_neighbour_directions)
 
-      case dict.size(known_neighbours), set.size(outlets) {
-        // Must be an obstruction
-        n_nbrs, 0 if n_nbrs > 2 ->
+      case
+        dict.size(known_neighbours),
+        set.size(known_outlets),
+        set.size(possible_outlets)
+      {
+        // Defined trace
+        _, 2, _ ->
           find_traces_loop(
-            dict.insert(knowns, x, set.new()),
+            dict.insert(knowns, x, known_outlets),
             set.delete(unknowns, x),
             queue_with_neighbours(new_queue, x, unknowns),
           )
-        // Must be a trace
-        _, 2 ->
+        // Only option - it definitely isn't an obstruction
+        _, _, 2 ->
           find_traces_loop(
-            dict.insert(knowns, x, outlets),
+            dict.insert(knowns, x, possible_outlets),
             set.delete(unknowns, x),
             queue_with_neighbours(new_queue, x, unknowns),
           )
-        _, _ -> find_traces_loop(knowns, unknowns, new_queue)
+        _, _, _ -> find_traces_loop(knowns, unknowns, new_queue)
       }
     }
   }

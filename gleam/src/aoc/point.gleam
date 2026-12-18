@@ -2,6 +2,7 @@ import aoc/parse
 import gleam/dict.{type Dict}
 import gleam/int
 import gleam/list
+import gleam/order
 import gleam/string
 
 pub const n = Point(0, 1)
@@ -34,6 +35,14 @@ pub fn negate(p: Point) -> Point {
 
 pub fn multiply(p: Point, scalar: Int) -> Point {
   Point(scalar * p.x, scalar * p.y)
+}
+
+pub fn get_x(p: Point) -> Int {
+  p.x
+}
+
+pub fn get_y(p: Point) -> Int {
+  p.y
 }
 
 pub fn from_string(s: String) -> Result(Point, String) {
@@ -72,6 +81,36 @@ pub fn string_to_grid(s: String) -> Dict(Point, String) {
     )
   })
   |> dict.from_list
+}
+
+pub fn grid_to_string(
+  grid: Dict(Point, a),
+  f: fn(a) -> String,
+  empty_square: String,
+) -> String {
+  case dict.size(grid) {
+    0 -> ""
+    _ -> {
+      let xs = dict.map_values(grid, fn(p, _) { p.x }) |> dict.values
+      let ys = dict.map_values(grid, fn(p, _) { p.y }) |> dict.values
+      let assert Ok(min_x) = list.max(xs, order.reverse(int.compare))
+      let assert Ok(max_x) = list.max(xs, int.compare)
+      let assert Ok(min_y) = list.max(ys, order.reverse(int.compare))
+      let assert Ok(max_y) = list.max(ys, int.compare)
+      int.range(min_y, max_y + 1, [], fn(acc, y) {
+        list.prepend(
+          acc,
+          int.range(min_x, max_x + 1, "", fn(row, x) {
+            case dict.get(grid, Point(x, y)) {
+              Ok(square) -> row <> f(square)
+              Error(_) -> row <> empty_square
+            }
+          }),
+        )
+      })
+      |> string.join("\n")
+    }
+  }
 }
 
 pub fn neighbours(p: Point) -> List(Point) {
