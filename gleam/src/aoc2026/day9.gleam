@@ -7,6 +7,7 @@ import gleam/dict.{type Dict}
 import gleam/int
 import gleam/io
 import gleam/list
+import gleam/pair
 import gleam/result
 import gleam/set.{type Set}
 
@@ -28,14 +29,15 @@ fn part_2() -> String {
 
 pub fn solve_1(input: String) -> String {
   let grid = point.string_to_grid(input)
-  let #(traces, _) = find_traces(grid)
+  let #(ts, _) = find_traces(grid)
   // io.println(point.grid_to_string(
   //   traces,
   //   fn(p) { tools.get_default(reverse_traces(), p, ".") },
   //   ".",
   // ))
   let corner = top_left(grid)
-  dict.map_values(traces, fn(location, outlets) {
+  let microseconds = microseconds_fn()
+  dict.map_values(ts, fn(location, outlets) {
     microseconds(outlets) * position_factor(corner, location)
   })
   |> dict.values
@@ -79,65 +81,58 @@ pub fn traces() -> Dict(String, Set(Point)) {
 pub fn reverse_traces() -> Dict(Set(Point), String) {
   traces()
   |> dict.to_list
-  |> list.map(fn(x) {
-    let #(trace, outlets) = x
-    #(outlets, trace)
-  })
+  |> list.map(pair.swap)
   |> dict.from_list
 }
 
-pub fn microseconds(outlets: Set(Point)) -> Int {
-  case tools.get_default(reverse_traces(), outlets, "#") {
-    "|" -> 2
-    "-" -> 3
-    "F" -> 5
-    "7" -> 7
-    "L" -> 11
-    "J" -> 13
-    _ -> 0
+pub fn microseconds_fn() -> fn(Set(Point)) -> Int {
+  let rt = reverse_traces()
+  fn(outlets: Set(Point)) -> Int {
+    case tools.get_default(rt, outlets, "#") {
+      "|" -> 2
+      "-" -> 3
+      "F" -> 5
+      "7" -> 7
+      "L" -> 11
+      "J" -> 13
+      _ -> 0
+    }
   }
 }
 
 pub fn find_traces(
   grid: Dict(Point, String),
 ) -> #(Dict(Point, Set(Point)), Set(Point)) {
-  let #(knowns, unknowns) =
-    grid
-    |> dict.to_list
-    |> initialise_loop(dict.new(), set.new())
+  let #(knowns, unknowns) = initialise(grid)
   find_traces_loop(knowns, unknowns, set.fold(unknowns, uque.new(), uque.push))
 }
 
-pub fn initialise_loop(
-  grid: List(#(Point, String)),
-  knowns: Dict(Point, Set(Point)),
-  unknowns: Set(Point),
+pub fn initialise(
+  grid: Dict(Point, String),
 ) -> #(Dict(Point, Set(Point)), Set(Point)) {
-  case grid {
-    [] -> #(knowns, unknowns)
-    [#(p, c), ..rest] ->
-      case c {
-        "." -> initialise_loop(rest, knowns, set.insert(unknowns, p))
-        _ ->
-          initialise_loop(
-            rest,
-            dict.insert(knowns, p, tools.get_default(traces(), c, set.new())),
-            unknowns,
-          )
-      }
-  }
+  let ts = traces()
+  dict.fold(grid, #(dict.new(), set.new()), fn(acc, p, c) {
+    let #(knowns, unknowns) = acc
+    case c {
+      "." -> #(knowns, set.insert(unknowns, p))
+      _ -> #(
+        dict.insert(knowns, p, tools.get_default(ts, c, set.new())),
+        unknowns,
+      )
+    }
+  })
 }
 
 pub fn queue_with_neighbours(
   queue: Uque(Point),
-  x: Point,
+  p: Point,
   possible_neighbours: Set(Point),
 ) -> Uque(Point) {
-  list.fold(
-    list.filter(point.neighbours(x), set.contains(possible_neighbours, _)),
-    queue,
-    uque.push,
-  )
+  p
+  |> point.neighbours
+  |> set.from_list
+  |> set.intersection(possible_neighbours)
+  |> set.fold(queue, uque.push)
 }
 
 pub fn find_traces_loop(
@@ -163,26 +158,22 @@ pub fn find_traces_loop(
       let possible_outlets =
         set.union(known_outlets, unknown_neighbour_directions)
 
-      case
-        dict.size(known_neighbours),
-        set.size(known_outlets),
-        set.size(possible_outlets)
-      {
+      case set.size(known_outlets), set.size(possible_outlets) {
         // Defined trace
-        _, 2, _ ->
+        2, _ ->
           find_traces_loop(
             dict.insert(knowns, x, known_outlets),
             set.delete(unknowns, x),
             queue_with_neighbours(new_queue, x, unknowns),
           )
         // Only option - it definitely isn't an obstruction
-        _, _, 2 ->
+        _, 2 ->
           find_traces_loop(
             dict.insert(knowns, x, possible_outlets),
             set.delete(unknowns, x),
             queue_with_neighbours(new_queue, x, unknowns),
           )
-        _, _, _ -> find_traces_loop(knowns, unknowns, new_queue)
+        _, _ -> find_traces_loop(knowns, unknowns, new_queue)
       }
     }
   }
